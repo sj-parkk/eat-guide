@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 검색엔진 노출 차단 (QR로 접속하는 사람만 열람하도록, 목록 화면에도 표시하지 않음) -->
+<meta name="robots" content="noindex, nofollow">
+<title>공급업체 현장점검 앱 기능 소개</title>
+<!--
+  공급업체 현장점검 앱 기능 소개(설명자료)
+  - 파일 하나로 동작: 외부 글꼴·라이브러리·이미지를 전혀 쓰지 않음(인터넷 없이 열림)
+  - 화면 그림은 실제 앱 화면을 단순화한 예시이며, 업체명·인물은 모두 가상
+  - 인쇄(PDF 저장) 시 메뉴·버튼은 숨기고 내용만 출력
+-->
+<style>
+  :root{
+    --teal:#00796B; --teal-d:#004D40; --teal-l:#E0F2F1; --teal-m:#B2DFDB;
+    --orange:#E65100; --orange-l:#FFF3E0; --red:#C62828; --red-l:#FFEBEE;
+    --indigo:#283593; --indigo-l:#E8EAF6; --green:#2E7D32; --green-l:#E8F5E9;
+    --ink:#1f2328; --sub:#5b6470; --line:#dde1e6; --bg:#f5f7f8; --card:#fff;
+    --fs:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:var(--fs);line-height:1.65;
+    font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR","Nanum Gothic",sans-serif;
+    word-break:keep-all}
+  a{color:var(--teal-d)}
+  /* ── 머리 ── */
+  header.top{background:linear-gradient(135deg,var(--teal-d),var(--teal));color:#fff;padding:34px 24px 28px}
+  header.top .wrap{max-width:1180px;margin:0 auto}
+  header.top h1{margin:0 0 6px;font-size:30px;letter-spacing:-.5px}
+  header.top p{margin:0;opacity:.92}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:13px}
+  /* ── 본문 배치 ── */
+  .layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:230px 1fr;gap:24px;padding:24px}
+  nav.toc{position:sticky;top:14px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  nav.toc b{display:block;font-size:13px;color:var(--sub);margin:2px 6px 6px}
+  nav.toc a{display:block;padding:6px 8px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px}
+  nav.toc a:hover,nav.toc a.on{background:var(--teal-l);color:var(--teal-d);font-weight:700}
+  .fsbar{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--sub)}
+  .fsbar button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;cursor:pointer;margin:2px}
+  .fsbar button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px;margin-bottom:22px}
+  section h2{margin:0 0 4px;font-size:22px;color:var(--teal-d);display:flex;align-items:center;gap:10px}
+  section h2 .no{background:var(--teal);color:#fff;border-radius:8px;font-size:14px;padding:1px 9px}
+  section .lead{color:var(--sub);margin:0 0 16px}
+  .new{background:var(--orange);color:#fff;border-radius:6px;font-size:12px;padding:1px 7px;font-weight:700}
+  .exp{background:var(--indigo);color:#fff;border-radius:6px;font-size:12px;padding:1px 7px;font-weight:700}
+  .row{display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:start}
+  .row.rev{grid-template-columns:1fr 300px}
+  ul.pts{margin:0;padding-left:0;list-style:none}
+  ul.pts li{padding:7px 0 7px 26px;position:relative;border-bottom:1px dashed var(--line)}
+  ul.pts li:last-child{border-bottom:0}
+  ul.pts li::before{content:"";position:absolute;left:6px;top:15px;width:9px;height:9px;border-radius:50%;background:var(--teal)}
+  .note{background:var(--teal-l);border-left:4px solid var(--teal);border-radius:6px;padding:9px 13px;margin-top:12px;font-size:14px}
+  .warn{background:var(--orange-l);border-left-color:var(--orange)}
+  table.t{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  table.t th,table.t td{border:1px solid var(--line);padding:7px 9px;vertical-align:top;text-align:left}
+  table.t th{background:var(--teal-l);color:var(--teal-d);white-space:nowrap}
+  /* ── 점검 흐름 ── */
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .flow .st{flex:1 1 120px;background:var(--teal-l);border:1px solid var(--teal-m);border-radius:10px;padding:10px;text-align:center;position:relative;cursor:pointer;transition:.15s}
+  .flow .st:hover,.flow .st.on{background:var(--teal);color:#fff}
+  .flow .st b{display:block;font-size:22px}
+  .flow .st small{display:block;font-size:12px;opacity:.85}
+  .flowdesc{margin-top:10px;min-height:52px;background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+  /* ── 휴대폰 화면 그림 ── */
+  .phone{width:300px;border:10px solid #23272b;border-radius:30px;background:#fafafa;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.45;position:relative}
+  .phone .sb{height:18px;background:#23272b;color:#ccc;font-size:10px;display:flex;justify-content:space-between;padding:0 12px}
+  .phone .ab{background:#fff;border-bottom:1px solid #e5e5e5;padding:8px 8px 6px 12px;display:flex;align-items:center;gap:6px}
+  .phone .ab .tt{flex:1;font-size:15px;font-weight:700;color:#222;line-height:1.2}
+  .phone .ab .tt small{display:block;font-size:11px;font-weight:400;color:#666}
+  .ibtn{display:flex;flex-direction:column;align-items:center;color:var(--teal);font-size:9.5px;font-weight:700;min-width:40px;cursor:default}
+  .ibtn i{font-style:normal;font-size:17px;line-height:1.1}
+  .ibtn.or{color:var(--orange)}
+  .phone .bd{padding:8px;height:430px;overflow:auto;background:#f6f7f7}
+  .phone .ft{padding:8px;background:#fff;border-top:1px solid #e5e5e5}
+  .pc{background:#fff;border-radius:10px;border:1px solid #e7e7e7;padding:8px 9px;margin-bottom:7px}
+  .pc h4{margin:0 0 4px;font-size:13px}
+  .pbtn{display:block;width:100%;border:0;border-radius:20px;padding:9px;font:inherit;font-weight:700;text-align:center;cursor:pointer}
+  .pbtn.f{background:var(--teal);color:#fff}
+  .pbtn.t{background:var(--teal-m);color:var(--teal-d)}
+  .pbtn.o{background:#fff;border:1px solid #9aa;color:var(--teal-d)}
+  .pbtn.x{background:#ffd8bf;color:#8a3200}
+  .seg{display:flex;border:1px solid #9aa;border-radius:18px;overflow:hidden;margin:4px 0}
+  .seg span{flex:1;text-align:center;padding:5px 2px;cursor:pointer}
+  .seg span.on{background:var(--teal-m);color:var(--teal-d);font-weight:700}
+  .inp{border:1px solid #bbb;border-radius:6px;padding:5px 7px;margin:4px 0;background:#fff;color:#333}
+  .inp label{display:block;font-size:10px;color:#777}
+  .li{display:flex;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:7px 8px;margin-bottom:6px;border:1px solid #eee}
+  .av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+  .av.r{background:#b2dfdb}.av.s{background:#ffe0b2}
+  .li .m{flex:1}.li .m b{display:block;font-size:13px}.li .m span{font-size:11px;color:#666}
+  .hd{font-size:12px;font-weight:700;color:var(--teal-d);margin:8px 2px 4px}
+  .rb{display:inline-flex;gap:4px;margin-top:3px}
+  .rb span{border:1px solid #aaa;border-radius:14px;padding:1px 10px;cursor:pointer;font-size:12px;background:#fff}
+  .rb span.ok{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .rb span.ng{background:var(--red);color:#fff;border-color:var(--red)}
+  .code{background:var(--indigo-l);color:var(--indigo);border-radius:4px;padding:0 5px;font-weight:700;font-size:11px;margin-right:4px}
+  .q{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);text-align:center;font-size:11px;line-height:16px;font-weight:700}
+  .fold{background:#fff7f6;border:1px solid #f3c7c2;border-radius:8px;margin-top:5px;font-size:11.5px;display:none}
+  .fold.show{display:block}
+  .fold summary{cursor:pointer;padding:5px 7px;font-weight:700;color:var(--red)}
+  .fold div{padding:0 8px 7px}
+  .thumbs{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0}
+  .th{width:52px;height:52px;border-radius:6px;background:linear-gradient(135deg,#9fb8c4,#d7e1e6);position:relative}
+  .th.a{background:linear-gradient(135deg,#c9b79c,#efe4d2)}.th.b{background:linear-gradient(135deg,#8fb6a3,#d5e8de)}
+  .th.p{background:linear-gradient(180deg,#fff 0 22%,#e9eef2 22% 100%);border:1px solid #ccd}
+  .pbox{border:2px solid var(--teal);border-radius:10px;padding:7px;background:#f3fbfa}
+  .badge{display:inline-block;border-radius:10px;padding:0 7px;font-size:10.5px;font-weight:700}
+  .badge.red{background:var(--red-l);color:var(--red)}.badge.gr{background:var(--green-l);color:var(--green)}
+  .badge.or{background:var(--orange-l);color:var(--orange)}
+  .snack{position:absolute;left:10px;right:10px;bottom:60px;background:#333;color:#fff;border-radius:6px;padding:8px 10px;font-size:12px;opacity:0;transition:.25s;pointer-events:none}
+  .snack.show{opacity:1}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.2);padding:10px 12px 14px;transform:translateY(105%);transition:.25s}
+  .sheet.show{transform:none}
+  .sheet .grab{width:36px;height:4px;border-radius:2px;background:#ccc;margin:0 auto 8px}
+  .opt{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid #eee}
+  .opt i{font-style:normal;font-size:20px}
+  .contact{background:var(--orange-l);border:1px solid #ffcc80;border-radius:8px;padding:6px 7px;margin:4px 0;font-size:12px}
+  .contact .cl{display:flex;gap:6px;align-items:center;padding:2px 0}
+  .contact .cl{flex-wrap:nowrap;white-space:nowrap}
+  .contact .cl select{font:inherit;font-size:11px;max-width:96px}
+  .gen{background:#fff;border:1px dashed #e0a060;border-radius:6px;padding:5px 7px;margin-top:5px;white-space:pre-wrap;font-size:11.5px}
+  /* 확인서 PDF 견본 */
+  .doc{border:1px solid #ccc;background:#fff;padding:18px 20px;box-shadow:0 4px 14px rgba(0,0,0,.1);font-size:12.5px;max-width:520px}
+  .doc .dh{display:flex;gap:5px;margin-bottom:12px}
+  .doc .dh .tag{background:#1F3864;color:#fff;font-weight:700;padding:3px 10px;font-size:14px}
+  .doc .dh .tit{flex:1;border:2px solid #111;padding:2px 8px;display:flex;align-items:flex-end;gap:12px}
+  .doc .dh .tit b{font-size:15px}.doc .dh .tit span{font-size:10px;padding-bottom:2px}
+  .doc table{border-collapse:collapse;width:100%}
+  .doc td{border:1px solid #444;padding:4px 7px;vertical-align:middle}
+  .doc td.l{width:34%;text-align:center}
+  .doc .ev{text-align:center}
+  .doc .ph{height:96px;background:linear-gradient(135deg,#b9c6cf,#e3e9ed);margin:4px}
+  .doc .cap{text-align:center;border-top:1px solid #444;font-size:11px}
+  .doc .r1{padding-left:10px}
+  /* 글자 크기 시연 */
+  .tsdemo{transition:font-size .2s}
+  .scale-1 .tsdemo{font-size:13px}.scale-2 .tsdemo{font-size:15.6px}.scale-3 .tsdemo{font-size:18.2px}
+  /* 용어 */
+  dl.terms{display:grid;grid-template-columns:170px 1fr;gap:0;margin:0}
+  dl.terms dt{font-weight:700;color:var(--teal-d);padding:7px 0;border-bottom:1px dashed var(--line)}
+  dl.terms dd{margin:0;padding:7px 0;border-bottom:1px dashed var(--line)}
+  footer{max-width:1180px;margin:0 auto;padding:4px 24px 40px;color:var(--sub);font-size:13px}
+  /* 좁은 화면 */
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;padding:14px}
+    nav.toc{position:static}
+    .row,.row.rev{grid-template-columns:1fr}
+    .phone{margin:0 auto}
+    section{padding:18px}
+  }
+  /* 인쇄: 목차·시연 버튼 숨김, 쪽 나눔 */
+  @media print{
+    body{background:#fff}
+    nav.toc,.fsbar,.noprint{display:none!important}
+    .layout{display:block;padding:0}
+    section{break-inside:avoid;border:0;border-bottom:1px solid #ccc;border-radius:0}
+    .phone{box-shadow:none}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>공급업체 현장점검 앱 기능 소개</h1>
+    <p>공공급식통합플랫폼 공급업체 <b>정기점검·불시점검</b>을 휴대폰 하나로 — 점검표 입력, 항목별 사진 정리, 결과표 PDF, 미협조 확인서까지</p>
+    <div class="chips">
+      <span class="chip">안드로이드 전용(APK 직접 설치)</span>
+      <span class="chip">인터넷 없이 점검 가능</span>
+      <span class="chip">별지3(불시)·별지4(정기) 양식 기준</span>      
+      <span class="chip">2026. 12. 기준</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <b>목차</b>
+    <a href="#s0">한눈에 보는 점검 흐름</a>
+    <a href="#s1">1. 홈 화면</a>
+    <a href="#s2">2. 점검 시작</a>
+    <a href="#s3">3. 업체 명부</a>
+    <a href="#s4">4. 점검표 입력</a>
+    <a href="#s5">5. 사진 촬영·분류</a>
+    <a href="#s6">6. 점검 종료·결과표</a>
+    <a href="#s7">7. 미협조 확인서</a>
+    <a href="#s8">8. 내보내기</a>
+    <a href="#s9">9. 점검자 가이드</a>
+    <a href="#s10">10. 글자 크기·쉬운 화면</a>
+    <a href="#s11">11. AI 사진 참고 검토 <span class="exp">시험</span></a>
+    <a href="#s12">12. 설치·저장·보안</a>
+    
+    <div class="fsbar">이 자료 글자 크기
+      <div><button data-fs="15">작게</button><button data-fs="16" class="on">보통</button><button data-fs="18">크게</button></div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ───────── 0. 흐름 ───────── -->
+    <section id="s0">
+      <h2>한눈에 보는 점검 흐름</h2>
+      <p class="lead">단계를 누르면 설명이 바뀝니다. 모든 입력은 즉시 휴대폰에 저장되어, 앱이 꺼져도 이어서 점검할 수 있습니다.</p>
+      <div class="flow" id="flow">
+        <div class="st on" data-d="업체 명부에서 오늘 점검할 업체(예정일)를 확인합니다. 엑셀로 한 번에 등록해 두면 업체명 검색만으로 주소·사업자등록번호가 채워집니다."><b>①</b>업체 확인<small>업체 명부</small></div>
+        <div class="st" data-d="[점검 시작]에서 정기/불시를 고르고 업체를 선택하면 '정기점검_업체명_날짜시각' 폴더가 자동으로 만들어집니다."><b>②</b>점검 시작<small>폴더 자동 생성</small></div>
+        <div class="st" data-d="점검표 항목마다 적·부(일치·미일치 등)를 누르고, 필요한 사진은 항목의 [촬영]으로 찍으면 해당 항목 폴더에 자동 분류됩니다. 부적합을 고르면 근거 약관·제재 기준이 함께 보입니다."><b>③</b>항목 입력<small>결과·사진</small></div>
+        <div class="st" data-d="정기점검은 자가진단(제조 16항목 / 유통 9항목)과 학부모 점검표를 이어서 입력하고, 점검자·공급사가 화면에 서명합니다."><b>④</b>자가진단·서명<small>정기점검</small></div>
+        <div class="st" data-d="[점검 종료]를 누르면 빠진 필수값이 있는지 확인하고, 모두 입력됐으면 입력을 잠그고 PDF 결과표를 자동으로 만듭니다."><b>⑤</b>종료·PDF<small>결과표 생성</small></div>
+        <div class="st" data-d="결과표 PDF 또는 사진·서명이 모두 담긴 압축(ZIP) 파일을 카카오톡·메일·드라이브로 보냅니다. 기간을 정해 여러 업체 사진을 한 번에 보낼 수도 있습니다."><b>⑥</b>보내기<small>PDF·ZIP</small></div>
+      </div>
+      <div class="flowdesc" id="flowdesc"></div>
+      <div class="note warn"><b>업체가 협조하지 않을 때</b> — ③ 단계 어디서든 상단 <b>[미협조]</b>를 눌러 「미협조업체 방문 확인서(참고 5)」를 작성하고 <b>[미협조로 종료]</b>할 수 있습니다. (7장 참고)</div>
+    </section>
+
+    <!-- ───────── 1. 홈 ───────── -->
+    <section id="s1">
+      <h2><span class="no">1</span>홈 화면 — 점검 목록</h2>
+      <p class="lead">진행 중인 점검과 끝난 점검을 나눠 보여주고, 자주 쓰는 기능을 위쪽에 모았습니다.</p>
+      <div class="row">
+        <div class="phone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><div class="tt">공급업체 현장점검</div>
+            <div class="ibtn"><i>🏪</i>업체 명부</div><div class="ibtn"><i>📘</i>점검 가이드</div><div class="ibtn"><i>📤</i>내보내기</div><div class="ibtn"><i>🔠</i>글자 크기</div></div>
+          <div class="bd">
+            <div class="inp"><label>검색</label>업체명 검색</div>
+            <div class="rb" style="margin:2px 0 6px"><span class="ok">전체</span><span>오늘</span><span>최근 7일</span><span>이번 달</span></div>
+            <div class="hd">진행 중</div>
+            <div class="li"><div class="av s">불시</div><div class="m"><b>가나다식품</b><span>12.03 10:20 · 사진 6장 · 미입력 3항목</span></div><span style="color:var(--teal)">▶</span></div>
+            <div class="li"><div class="av r">정기</div><div class="m"><b>라마바유통</b><span>12.03 09:05 · 사진 0장 · <b style="color:var(--orange)">미협조</b></span></div><span style="color:var(--teal)">▶</span></div>
+            <div class="hd">종료</div>
+            <div class="li"><div class="av r">정기</div><div class="m"><b>사아자푸드</b><span>12.02 14:10 · 사진 31장</span></div><span style="color:#999">🔒</span></div>
+            <div class="li"><div class="av s">불시</div><div class="m"><b>차카타상회</b><span>12.01 11:30 · 사진 9장</span></div><span style="color:#999">🔒</span></div>
+          </div>
+          <div class="ft"><button class="pbtn f">＋ 점검 시작</button></div>
+        </div>
+        <ul class="pts">
+          <li><b>진행 중 / 종료</b>로 나눠 표시 — 진행 중 점검은 남은 미입력 항목 수, 미협조 점검은 ‘미협조’로 표시</li>
+          <li><b>업체명 검색</b>과 <b>기간 필터</b>(오늘·최근 7일·이번 달 등)로 원하는 점검을 바로 찾기</li>
+          <li>항목을 <b>길게 누르면 선택 모드</b> → 여러 건을 한 번에 내보내기·삭제(바로 지워지지 않고 확인 후 삭제)</li>
+          <li>상단 버튼은 모두 <b>아이콘 + 한글 이름</b>으로 표시(아이콘만으로는 알기 어렵다는 현장 의견 반영)</li>
+          <li>홈 ↔ 업체 명부는 <b>좌우로 밀어서</b> 이동</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────── 2. 시작 ───────── -->
+    <section id="s2">
+      <h2><span class="no">2</span>점검 시작</h2>
+      <p class="lead">필수 입력은 점검 종류와 업체명 두 가지뿐입니다. 나머지는 명부에서 자동으로 채워집니다.</p>
+      <div class="row rev">
+        <div>
+          <ul class="pts">
+            <li><b>정기 / 불시</b> 선택 → 해당 양식(별지4 / 별지3)의 점검표가 열림</li>
+            <li><b>업체명</b>을 몇 글자만 입력하면 명부·과거 점검에서 <b>자동완성</b>, 고르면 주소·사업자등록번호도 함께 입력</li>
+            <li><b>사업자등록번호</b>는 선택 입력(숫자만 치면 000-00-00000으로 자동 정리, 10자리 확인)</li>
+            <li>점검자 소속·이름은 한 번 입력하면 다음 점검에 그대로 유지</li>
+            <li>시작하면 <b>‘점검종류_업체명_날짜_시각’ 폴더</b>가 자동 생성되고, 사진·서명·PDF가 모두 이 폴더에 모임</li>
+            <li>점검 예정일이 비어 있던 업체는 <b>오늘 날짜를 예정일로 명부에 자동 기록</b>(명부에 없던 업체는 새로 추가)</li>
+          </ul>
+          <table class="t">
+            <tr><th>저장 폴더 예시</th><td>현장점검 / <b>불시점검_가나다식품_20261203_1020</b> / 1-1_주소지일치_건물외부 / …</td></tr>
+          </table>
+        </div>
+        <div class="phone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><span>←</span><div class="tt">점검 시작</div></div>
+          <div class="bd">
+            <div class="pc"><h4>점검 종류</h4><div class="seg" id="kind"><span class="on">정기점검</span><span>불시점검</span></div>
+              <small id="kindtxt" style="color:#666">별지4 정기점검표 · 자가진단 · 학부모 점검표</small></div>
+            <div class="pc"><h4>업체 정보</h4>
+              <div class="inp"><label>업체명 *</label>가나다</div>
+              <div style="background:#fff;border:1px solid #ddd;border-radius:6px;margin:-2px 0 4px;font-size:12px">
+                <div style="padding:5px 7px;border-bottom:1px solid #eee">🏪 <b>가나다</b>식품 <span style="color:#888">· 나주시</span></div>
+                <div style="padding:5px 7px">🏪 <b>가나다</b>유통 <span style="color:#888">· 광주 북구</span></div></div>
+              <div class="inp"><label>사업자등록번호(선택)</label>123-45-67890</div>
+            </div>
+            <div class="pc"><h4>점검자</h4><div class="inp"><label>소속</label>국민안전급식점검단</div><div class="inp"><label>이름</label>홍길동</div></div>
+          </div>
+          <div class="ft"><button class="pbtn f">점검 시작</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 3. 명부 ───────── -->
+    <section id="s3">
+      <h2><span class="no">3</span>업체 명부 — 점검 대상 관리</h2>
+      <p class="lead">점검 대상 업체와 예정일을 엑셀로 한 번에 올려 두고, 날짜별로 확인합니다.</p>
+      <div class="row">
+        <div class="phone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><span>←</span><div class="tt">업체 명부<small>등록 24곳</small></div>
+            <div class="ibtn"><i>📥</i>불러오기</div><div class="ibtn"><i>📤</i>내보내기</div></div>
+          <div class="bd">
+            <div class="inp"><label>검색</label>업체명</div>
+            <div class="rb" style="margin:2px 0 6px;flex-wrap:wrap"><span class="ok">전체 24</span><span>12.03 (3)</span><span>12.04 (2)</span><span>미정 (5)</span></div>
+            <div class="li"><div class="m"><b>가나다식품 <span class="badge or">진행 중</span></b><span>123-45-67890 · 나주시 가상로 1 · 예정 12.03</span></div></div>
+            <div class="li"><div class="m"><b>라마바유통</b><span>234-56-78901 · 광주 북구 가상로 2 · 예정 12.03</span></div></div>
+            <div class="li"><div class="m"><b>사아자푸드 <span class="badge gr">종료</span></b><span>345-67-89012 · 순천시 가상로 3 · 예정 12.02</span></div></div>
+            <div class="li"><div class="m"><b>차카타상회</b><span>456-78-90123 · 목포시 가상로 4 · 예정 미정</span></div></div>
+          </div>
+        </div>
+        <ul class="pts">
+          <li><b>엑셀(.xlsx)·CSV 일괄 등록</b> — 업체명·사업자등록번호·주소·점검 예정일 열을 자동으로 찾아 읽음(열 순서가 달라도, 표 위에 제목 줄이 있어도 인식)</li>
+          <li>같은 업체를 다시 올리면 <b>중복 등록 방지</b>(사업자등록번호 → 업체명 순으로 확인)</li>
+          <li><b>날짜 칩</b>으로 일자별 점검 대상 조회, 날짜순 정렬</li>
+          <li>여러 업체를 골라 <b>점검 예정일 한꺼번에 변경</b>, 선택 삭제, 엑셀·CSV로 내보내기</li>
+          <li>점검 기록과 연결해 <b>진행 중·종료 상태</b>를 업체 옆에 표시</li>
+          <li class="noprint" style="color:var(--sub)">※ 카카오 지도 기반 최적 방문 경로 기능은 만들어 두었으나 현재는 화면에서 숨김</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────── 4. 점검표 ───────── -->
+    <section id="s4">
+      <h2><span class="no">4</span>점검표 입력</h2>
+      <p class="lead">양식 원문 그대로의 항목에 결과를 누르기만 하면 됩니다. 아래 그림에서 <b>[부]</b>를 눌러 보세요.</p>
+      <div class="row">
+        <div class="phone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><span>←</span><div class="tt">가나다식품<small>정기점검표</small></div>
+            <div class="ibtn"><i>📷</i>기타 사진</div><div class="ibtn or"><i>🚫</i>미협조</div><div class="ibtn"><i>🔠</i>글자 크기</div></div>
+          <div class="bd">
+            <div class="pc"><div style="display:flex;gap:6px"><button class="pbtn t" style="font-size:12px;padding:6px">전체 적 처리</button><button class="pbtn o" style="font-size:12px;padding:6px">모두 펼치기</button></div></div>
+            <div class="pc"><h4>▼ 사업장 <span style="color:#888;font-weight:400">1/4</span></h4>
+              <div style="padding:5px 0;border-bottom:1px solid #eee"><span class="code">1-1</span>타 공급사와 분리된 사업장 구비 <span class="q">?</span>
+                <div class="rb"><span class="ok">적</span><span>부</span></div></div>
+              <div style="padding:5px 0"><span class="code">1-2</span>옥외 탈부착 불가능한 간판(테이프 등 임시 부착 불가) <span class="q">?</span>
+                <div class="rb" id="rb12"><span data-v="ok">적</span><span data-v="ng">부</span></div>
+                <div class="fold" id="fold12"><details open><summary>참고 안내 · 근거 규정 · 제재 기준</summary>
+                  <div>· 간판이 임시 부착인지, 상호가 등록 정보와 같은지 확인<br>· 근거: 공공급식통합플랫폼 이용약관 해당 조항<br>· 제재: 약관에 따른 이용정지 기준 안내<br><span style="color:#888">(실제 앱은 항목별 원문을 표시)</span></div></details>
+                  <div><span class="badge" style="background:#eee">조치</span> <span class="rb"><span class="ok">현지지도</span><span>사후시정</span><span>정보변경</span></span></div>
+                  <div class="inp" style="margin:4px 8px 6px"><label>의견</label>현수막 형태 간판, 고정 간판 설치 안내</div>
+                </div>
+                <div class="thumbs"><div class="th"></div><div class="th a"></div><span class="pbtn t" style="width:auto;padding:4px 10px;font-size:11px;align-self:center">📷 촬영</span></div>
+              </div></div>
+            <div class="pc"><h4>▶ 작업장 환경 <span style="color:#888;font-weight:400">0/5</span></h4></div>
+            <div class="pc"><h4>▶ 시설 및 온도장치 <span style="color:#888;font-weight:400">0/7</span></h4></div>
+          </div>
+          <div class="ft"><button class="pbtn f">⚑ 점검 종료 · 필수 미입력 38건</button></div>
+        </div>
+        <ul class="pts">
+          <li>점검표는 <b>운영지침 별지 원문 기준</b>, 대분류별로 <b>접기·펼치기</b>(완료 수 표시)</li>
+          <li><b>[전체 적 처리]</b>로 이상 없는 항목을 한 번에 입력 후, 문제 항목만 고치기</li>
+          <li><b>부(미일치)</b>를 고르면 <b>참고 안내·근거 규정·제재 기준</b>이 접이식으로 함께 표시 → 현장에서 바로 설명</li>
+          <li>부적합 항목은 <b>조치구분</b>(현지지도·사후시정·정보변경)과 의견을 입력 → 결과표 ‘조치결과’ 요약에 자동 정리</li>
+          <li>항목 옆 <span class="q">?</span>를 누르면 그 항목의 <b>점검 기준·자주 묻는 질문</b>을 바로 확인(9장)</li>
+          <li>정기점검은 <b>자가진단</b>(제조 16항목 / 유통 9항목 자동 전환), <b>학부모 점검표</b>, 점검자용 체크리스트까지 한 화면에서</li>
+          <li>입력 즉시 <b>자동 저장</b> — 전화가 오거나 앱이 꺼져도 그대로 이어서</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────── 5. 사진 ───────── -->
+    <section id="s5">
+      <h2><span class="no">5</span>사진 촬영·자동 분류</h2>
+      <p class="lead">찍는 순간 항목 폴더로 들어가므로, 점검 후 사진을 다시 정리할 필요가 없습니다.</p>
+      <div class="row rev">
+        <div>
+          <ul class="pts">
+            <li>각 항목·분류의 <b>[촬영]</b> → 휴대폰 기본 카메라로 <b>연속 촬영</b>(한 장 찍으면 카메라가 다시 열리고, 뒤로가기로 끝)</li>
+            <li>저장 위치: <b>항목번호_폴더명/항목번호_촬영일시.jpg</b> — 예) 02_냉동냉장고시설/02_20261203_103512.jpg</li>
+            <li><b>[앨범]</b> → 갤러리 앱에서 <b>모든 앨범·폴더</b>(카카오톡 저장 사진 등) 여러 장 선택, 회전 보정·용량 정리 후 저장</li>
+            <li>정기점검 현장사진 4분류: <b>① 전경·시설 ② 냉동·냉장고 ③ 탑차 ④ 기타</b> (①~③ 필수, 냉장·냉동 해당없음이면 ② 제외)</li>
+            <li>사진 촬영 영역은 <b>테두리로 강조</b>, 분류별 장수·필수 여부 표시</li>
+            <li>촬영 중 휴대폰 메모리 부족으로 앱이 꺼져도 <b>마지막 사진 복구</b></li>
+          </ul>
+        </div>
+        <div class="phone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><span>←</span><div class="tt">가나다식품<small>정기점검표</small></div></div>
+          <div class="bd">
+            <div class="hd" style="font-size:13px">📸 사진 촬영</div>
+            <div class="pc pbox"><h4>현장사진 1. 업체 전경 및 시설 <span class="badge gr">4장</span></h4>
+              <small style="color:#666">간판·출입구·작업장 등</small>
+              <div class="thumbs"><div class="th"></div><div class="th a"></div><div class="th b"></div><div class="th"></div></div>
+              <div style="display:flex;gap:5px"><button class="pbtn t" style="padding:6px">📷 촬영</button><button class="pbtn t" style="padding:6px">🖼 앨범</button></div></div>
+            <div class="pc pbox"><h4>현장사진 2. 냉동·냉장고 시설 <span class="badge red">필수 · 0장</span></h4>
+              <small style="color:#666">냉동·냉장고 내부 및 온도계 등</small>
+              <div style="display:flex;gap:5px;margin-top:5px"><button class="pbtn t" style="padding:6px">📷 촬영</button><button class="pbtn t" style="padding:6px">🖼 앨범</button></div></div>
+            <div class="pc pbox"><h4>현장사진 3. 냉동·냉장 탑차 <span class="badge gr">2장</span></h4>
+              <div class="thumbs"><div class="th b"></div><div class="th"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 6. 종료 ───────── -->
+    <section id="s6">
+      <h2><span class="no">6</span>점검 종료 · 서명 · 결과표 PDF</h2>
+      <p class="lead">빠진 것이 있으면 종료되지 않고, 첫 번째 빈칸으로 화면이 이동합니다.</p>
+      <div class="row">
+        <div class="phone" id="endphone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><span>←</span><div class="tt">가나다식품<small>정기점검표</small></div></div>
+          <div class="bd">
+            <div class="pc"><h4>서명</h4>
+              <div style="display:flex;gap:6px">
+                <div style="flex:1;border:1px dashed #aaa;border-radius:6px;height:56px;display:flex;align-items:center;justify-content:center;color:#456;font-family:cursive">홍길동</div>
+                <div style="flex:1;border:1px dashed #aaa;border-radius:6px;height:56px;display:flex;align-items:center;justify-content:center;color:#999">공급사 서명</div></div></div>
+            <div class="pc" id="endbox" style="display:none;border-color:#f3c7c2;background:#fff8f7">
+              <b style="color:var(--red)">필수 입력 3건 남음</b><br>· 6-2 결과<br>· 현장사진 2 (냉동·냉장고)<br>· 공급사 서명<br>
+              <button class="pbtn f" style="margin-top:6px;padding:6px">↑ 첫 항목으로 이동</button></div>
+          </div>
+          <div class="ft"><button class="pbtn f" id="endbtn">⚑ 점검 종료 · 필수 미입력 3건</button></div>
+        </div>
+        <div>
+          <ul class="pts">
+            <li><b>점검자·공급사(·학부모) 서명</b>을 화면에 손가락으로 직접 입력</li>
+            <li>[점검 종료] → 필수값 확인: 남아 있으면 <b>목록을 보여주고 맨 위 빈칸으로 자동 이동</b>(빈칸은 붉게 표시)</li>
+            <li>모두 입력되면 <b>입력 잠금 + PDF 결과표 자동 생성</b> — 기본정보 → 점검표 결과 → 자가진단 → 의견 → 서명 → 항목별 사진(부록)</li>
+            <li>종료 후 하단에서 <b>[결과표 보내기]</b>(PDF) / <b>[전체 파일 보내기]</b>(사진·서명·PDF 압축) / <b>[점검 재개]</b>(고칠 때)</li>
+          </ul>
+          <p class="noprint"><button class="pbtn o" style="width:auto;padding:6px 16px;display:inline-block" id="endtry">그림에서 [점검 종료] 눌러 보기</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 7. 미협조 ───────── -->
+    <section id="s7">
+      <h2><span class="no">7</span>미협조업체 방문 확인서</h2>
+      <p class="lead">방문했으나 점검을 거부하거나, 연락이 끊기거나, 사업장이 운영되지 않을 때 — 현장에서 바로 「참고 5」 양식을 작성해 보냅니다.</p>
+      <div class="row">
+        <div class="phone" id="ucphone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><span>←</span><div class="tt">미협조업체 방문 확인서<small>라마바유통</small></div><div class="ibtn"><i>🔠</i>글자 크기</div></div>
+          <div class="bd">
+            <div class="pc"><h4>기본 정보</h4><small style="color:#666">점검 정보에서 자동으로 채웠습니다.</small>
+              <div class="inp"><label>급식관리단 성함</label>홍길동</div>
+              <div class="seg"><span class="on">🚶 방문일시</span><span>📞 통화일시</span></div>
+              <div class="inp" style="text-align:center;border-color:#9aa">📅 2026. 12. 3. (목)요일, 9시 05분</div>
+              <div class="inp"><label>업체명 · 사업자등록번호</label>라마바유통 · 234-56-78901</div>
+              <div class="inp"><label>공급업체 주소</label>광주 북구 가상로 2</div></div>
+            <div class="pc"><h4>미협조 사유</h4>
+              <div>☑ <b>사업장 미운영</b></div>
+              <div class="inp" style="font-size:12px">출입문이 잠겨 있고 우편물이 쌓여 있음</div>
+              <div>☑ <b>연락두절</b></div>
+              <div class="contact"><b>연락 기록</b> <small style="color:#777">지침: 3회 이상 전화·문자</small>
+                <div id="clist"></div>
+                <div style="display:flex;gap:5px;margin-top:4px"><button class="pbtn t" style="padding:5px;font-size:11.5px" id="addc">📞 지금 연락함</button><button class="pbtn o" style="padding:5px;font-size:11.5px" id="addm">✉ 문자 추가</button></div>
+                <div class="gen" id="gen"></div></div>
+              <div>☐ 방문거절</div><div>☐ 별도 업체 사정</div></div>
+            <div class="pc"><h4>증빙 ① 연락 내역</h4><div class="thumbs"><div class="th p"></div><div class="th p"></div></div>
+              <small style="color:#666">통화기록 캡쳐 → [앨범]</small></div>
+            <div class="pc"><h4>증빙 ② 업체 방문 사진</h4>
+              <div class="thumbs"><div style="text-align:center"><div class="th"></div><small>폐문 사진</small></div><div style="text-align:center"><div class="th a"></div><small>업체 전경</small></div><div style="text-align:center"><div class="th b"></div><small>우편 사진</small></div></div></div>
+          </div>
+          <div class="ft"><button class="pbtn f">📄 확인서 만들기·보내기</button></div>
+        </div>
+        <div>
+          <ul class="pts">
+            <li>점검 화면 상단 <b>[미협조]</b> 버튼 → 업체명·사업자등록번호·주소·점검자 이름이 <b>자동으로 채워진 확인서</b>가 열림</li>
+            <li><b>방문일시 / 통화일시</b> 선택, 일시 뒤 덧붙임(예: “/ 방문거절”)</li>
+            <li>미협조 사유 <b>□ 사업장 미운영 · □ 연락두절 · □ 방문거절 · □ 별도 업체 사정</b> 중 해당 항목 선택 후 내용 입력(줄마다 ‘-’ 자동)</li>
+            <li><b>연락 기록</b>: 전화할 때마다 [지금 연락함]만 누르면 <b>‘연락 횟수: 전화 3회(11/2 11시, …)’ 문구가 자동 작성</b> — 그림에서 눌러 보세요</li>
+            <li><b>증빙 사진</b>: ① 연락 내역(통화기록 캡쳐) ② 업체 방문 사진(폐문·전경·우편물 등), 사진마다 설명을 골라 넣기</li>
+            <li>[확인서 만들기·보내기] → <b>양식과 같은 배치의 PDF</b>를 점검 폴더에 저장하고 바로 공유</li>
+            <li>필수값을 다 채울 수 없는 점검은 <b>[미협조로 종료]</b> 가능, 정기점검 체크리스트 15번(확인서 작성)은 자동으로 ‘예’</li>
+          </ul>
+          <p style="margin:14px 0 6px;font-weight:700">출력 견본 (가상 업체)</p>
+          <div class="doc">
+            <div class="dh"><div class="tag">참고 5</div><div class="tit"><b>미협조업체 방문 확인서</b><span>* 사전 협의 후 방문 건으로 제한</span></div></div>
+            <table>
+              <tr><td class="l">급식관리단 성함</td><td>홍길동</td></tr>
+              <tr><td class="l">방문일시</td><td>2026. 12. 3. (목)요일, 9시 05분</td></tr>
+              <tr><td class="l">업체명(사업자등록번호)</td><td>라마바유통(234-56-78901)</td></tr>
+              <tr><td class="l">공급업체 주소</td><td>광주 북구 가상로 2</td></tr>
+              <tr><td class="l">미협조 사유</td><td>□ 사업장 미운영<div class="r1">- 출입문이 잠겨 있고 우편물이 쌓여 있음</div>□ 연락두절<div class="r1" id="docgen">- 연락 횟수: 전화 3회<br>&nbsp;&nbsp;. 안 받음 3회(11/27 10시, 12/1 14시20분, 12/3 9시)</div></td></tr>
+              <tr><td colspan="2" class="ev">증&nbsp;&nbsp;&nbsp;&nbsp;빙 (업체 방문 사진 및 연락내역)</td></tr>
+              <tr><td colspan="2" style="padding:0"><div style="display:grid;grid-template-columns:1fr 1fr 1fr">
+                <div style="border-right:1px solid #444"><div class="ph"></div><div class="cap">&lt;폐문 사진&gt;</div></div>
+                <div style="border-right:1px solid #444"><div class="ph" style="background:linear-gradient(135deg,#c9b79c,#efe4d2)"></div><div class="cap">&lt;업체 전경&gt;</div></div>
+                <div><div class="ph" style="background:linear-gradient(135deg,#8fb6a3,#d5e8de)"></div><div class="cap">&lt;우편 사진&gt;</div></div></div></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 8. 내보내기 ───────── -->
+    <section id="s8">
+      <h2><span class="no">8</span>내보내기</h2>
+      <p class="lead">홈 화면 [내보내기] 하나로 필요한 형태를 고릅니다.</p>
+      <div class="row">
+        <div class="phone" id="exphone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><div class="tt">공급업체 현장점검</div><div class="ibtn"><i>📤</i>내보내기</div></div>
+          <div class="bd" style="background:#cfd4d6"></div>
+          <div class="sheet show"><div class="grab"></div><b style="font-size:15px">내보내기</b>
+            <div class="opt"><i>📊</i><div><b>점검 기록 표(엑셀·CSV)</b><br><small style="color:#666">지금 목록의 점검 12건 · 업체·상태·점검자·사진 수</small></div></div>
+            <div class="opt"><i>🗂</i><div><b>기간별 사진 보내기</b><br><small style="color:#666">기간을 골라 여러 업체 사진을 한 번에</small></div></div>
+            <small style="color:#666;display:block;margin-top:6px">특정 업체만 보내려면 목록에서 길게 눌러 선택</small></div>
+        </div>
+        <table class="t">
+          <tr><th>보내는 것</th><th>형태</th><th>쓰임</th></tr>
+          <tr><td>점검 기록 표</td><td>엑셀·CSV</td><td>업체·점검 종류·상태·점검자·사진 수 — 실적 집계, 보고</td></tr>
+          <tr><td>기간별 사진</td><td>압축(ZIP)</td><td>기간(오늘·최근 7일·이번 달·직접 지정) 안의 점검 사진을 업체 폴더별로 묶어 한 번에</td></tr>
+          <tr><td>선택한 점검</td><td>엑셀·CSV 또는 ZIP</td><td>목록에서 길게 눌러 고른 업체만</td></tr>
+          <tr><td>점검 1건</td><td>PDF / ZIP</td><td>점검 화면 하단 [결과표 보내기] · [전체 파일 보내기]</td></tr>
+          <tr><td>미협조 확인서</td><td>PDF</td><td>확인서 화면 [확인서 만들기·보내기] (점검 ZIP에도 함께 포함)</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ───────── 9. 가이드 ───────── -->
+    <section id="s9">
+      <h2><span class="no">9</span>점검자 가이드 (오프라인)</h2>
+      <p class="lead">정기·불시점검 질의응답(QNA)을 핵심만 추려 앱 안에 넣었습니다. 인터넷이 없어도 열립니다.</p>
+      <ul class="pts">
+        <li>홈의 <b>[점검 가이드]</b> — 점검 순서대로 흐름을 따라 읽도록 구성, 내용은 짧게 핵심만, <b>출처 표시</b></li>
+        <li>점검표 항목 옆 <span class="q">?</span> — 그 항목의 <b>판단 기준</b>만 바로 열람</li>
+        <li>결과를 ‘부·미일치’로 고르면 <b>참고 안내 + 근거 규정 + 제재 기준</b>을 한 곳에서 접기·펼치기(중복 문구 정리)</li>
+        <li>이용약관 개정(16차) 반영</li>
+      </ul>
+    </section>
+
+    <!-- ───────── 10. 글자 크기 ───────── -->
+    <section id="s10">
+      <h2><span class="no">10</span>글자 크기 조절 · 쉬운 화면</h2>
+      
+      <div class="row">
+        <div class="phone scale-1" id="tsphone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><div class="tt">글자 크기</div></div>
+          <div class="bd" style="height:300px">
+            <div class="seg noprint" id="tsseg"><span class="on" data-s="1">보통</span><span data-s="2">크게</span><span data-s="3">아주 크게</span></div>
+            <div class="pc tsdemo"><span class="code">6-2</span>냉장고 10℃ 이하 유지 및 작동
+              <div class="rb"><span class="ok">적</span><span>부</span><span>해당없음</span></div></div>
+            <div class="pc tsdemo">현장사진 2. 냉동·냉장고 시설<br><span style="color:#666">냉동·냉장고 내부 및 온도계 등</span></div>
+          </div>
+        </div>
+        <ul class="pts">
+          <li><b>보통 / 크게 / 아주 크게</b>(1.0 · 1.2 · 1.4배) 3단계 — 홈·점검 화면 상단 [글자 크기]에서 언제든 변경</li>
+          <li>글자를 키우면 <b>사진 버튼·썸네일·입력칸도 함께 커지고</b>, 가로 버튼 줄은 자동 줄바꿈·세로 배치로 전환</li>
+          <li>주요 버튼은 <b>아이콘 + 한글 이름</b>, 영어 버튼명은 모두 한글로</li>
+          <li>왼쪽 그림의 단추를 눌러 크기 차이를 확인해 보세요</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────── 11. AI ───────── -->
+    <section id="s11">
+      <h2><span class="no">11</span>AI 사진 참고 검토 <span class="exp">시험 기능 · 기본 꺼짐</span></h2>
+      <p class="lead">사진과 미리 작성한 확인 지침(프롬프트)을 AI에 보내 “무엇을 더 확인할지” 참고 안내를 받습니다. 판정은 하지 않습니다.</p>
+      <div class="row">
+        <div class="phone">
+          <div class="sb"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="ab"><div class="tt">AI 참고 검토<small>냉동·냉장고 시설 · 사진 6장</small></div></div>
+          <div class="bd">
+            <div class="pc"><h4>🗂 사진 묶음</h4>• 냉장고 A <span class="badge" style="border:1px solid #26a69a;color:#00695c">사진 1</span> <span class="badge" style="border:1px solid #26a69a;color:#00695c">사진 2</span><br>• 냉동고 <span class="badge" style="border:1px solid #26a69a;color:#00695c">사진 4</span></div>
+            <div class="pc"><h4>👁 사진에서 보이는 것</h4>• 식재료가 파레트 위에 적재됨<br>• 냉동고 문 주변에 성에가 보임</div>
+            <div class="pc"><h4># 읽은 값</h4>
+              <span class="badge gr">판독 또렷</span><br>• 냉장고 A 온도 표시: 3.5℃ <span class="badge" style="border:1px solid #26a69a;color:#00695c">사진 2</span><br>
+              <span class="badge or">판독 불확실 · 현장 확인</span><br>• 냉동고 온도 표시: -1?℃</div>
+            <div class="pc"><h4>✔ 현장에서 확인할 점</h4><span class="code">6-3</span>냉동고 표시창을 직접 확인 필요</div>
+            <div class="pc"><h4>📷 추가 촬영 권장</h4>• 냉동고 온도 표시창 정면</div>
+          </div>
+        </div>
+        <div>
+          <ul class="pts">
+            <li>사진 분류의 <b>[AI 검토]</b> → 그 분류 사진을 <b>한꺼번에</b> 보내 맥락으로 검토(10장이 넘으면 설비별로 먼저 묶음)</li>
+            <li>결과: 사진 묶음 / 보이는 것 / <b>읽은 값(판독 또렷·불확실)</b> / 확인할 점(항목번호) / 추가 촬영 권장 / 의견 참고 문구</li>
+            <li>점검 기준은 <b>점검표 원문만</b> 사용(AI가 기준을 만들지 않음), <b>적·부 판정 금지</b></li>
+            <li>의견칸에는 점검자가 <b>[의견에 추가]</b>를 누를 때만 들어감, 결과표 PDF에는 넣지 않음</li>
+            <li>건강진단서·배송서류 등 <b>개인정보 서류 사진은 AI로 보내지 않음</b></li>
+          </ul>
+          <div class="note warn"><b>도입 전 시험 단계</b> — 숨은 설정에서 켠 휴대폰에서만 보입니다. 무료 키로 보낸 자료는 서비스 개선에 쓰일 수 있어 시험용 사진으로만 확인 중이며, 정식 도입은 기관 보안성 검토 후 유료 키·중계 서버 방식으로 검토합니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 12. 설치·보안 ───────── -->
+    <section id="s12">
+      <h2><span class="no">12</span>설치 · 저장 · 보안</h2>
+      <table class="t">
+        <tr><th>설치</th><td>플레이스토어 없이 <b>APK 파일 직접 설치</b>(구글 드라이브 링크로 배포, 설치 안내 메일 별도). 고정 서명키를 써서 새 버전도 <b>삭제 없이 덮어 설치</b>(기록 유지)</td></tr>
+        <tr><th>인터넷</th><td>점검·사진·PDF·가이드 모두 <b>인터넷 없이 동작</b>. 인터넷은 보내기(카카오톡·메일)와 시험 중인 AI 기능에만 필요</td></tr>
+        <tr><th>저장 위치</th><td>휴대폰 <b>내 파일 › 내장 메모리 › Documents › 현장점검</b> — 업체별 폴더(사진·서명·PDF·입력값 파일). PC에 연결해 바로 복사 가능</td></tr>
+        <tr><th>자동 저장</th><td>입력할 때마다 저장, 저장 중 꺼져도 파일이 깨지지 않도록 임시 파일을 거쳐 교체</td></tr>
+        <tr><th>보안</th><td>서명키 원본은 저장소에서 빼고 암호화 보관, ‘모든 파일 접근’ 권한 제거, 외부 서버로 점검 자료를 보내지 않음(AI 시험 기능 제외)</td></tr>
+      </table>
+    </section>
+
+    
+  </main>
+</div>
+<footer>공급업체 현장점검 앱(eat-inspection-app) 기능 소개 · 화면 그림은 실제 앱을 단순화한 예시이며 업체명·인물·주소는 모두 가상입니다.</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// 화면 시연 동작(외부 라이브러리 없이 순수 자바스크립트)
+// ─────────────────────────────────────────────────────────────
+(function(){
+  // 자료 전체 글자 크기(작게·보통·크게)
+  document.querySelectorAll('.fsbar button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.documentElement.style.setProperty('--fs',b.dataset.fs+'px');
+      document.querySelectorAll('.fsbar button').forEach(function(x){x.classList.toggle('on',x===b);});
+    });
+  });
+
+  // 점검 흐름: 단계를 누르면 설명 표시
+  var steps=document.querySelectorAll('#flow .st'), desc=document.getElementById('flowdesc');
+  function pick(s){steps.forEach(function(x){x.classList.toggle('on',x===s);}); desc.textContent=s.dataset.d;}
+  steps.forEach(function(s){s.addEventListener('click',function(){pick(s);});});
+  pick(steps[0]);
+
+  // 점검 시작: 정기/불시 전환
+  var kind=document.querySelectorAll('#kind span'), kt=document.getElementById('kindtxt');
+  kind.forEach(function(k,i){k.addEventListener('click',function(){
+    kind.forEach(function(x){x.classList.toggle('on',x===k);});
+    kt.textContent=i===0?'별지4 정기점검표 · 자가진단 · 학부모 점검표':'별지3 불시 현장점검표 · 출입 동의 여부';
+  });});
+
+  // 점검표: 적/부 누르기 → 부를 고르면 근거·제재 안내 펼침
+  var rb=document.querySelectorAll('#rb12 span'), fold=document.getElementById('fold12');
+  rb.forEach(function(s){s.addEventListener('click',function(){
+    rb.forEach(function(x){x.className='';});
+    s.className=s.dataset.v; fold.classList.toggle('show',s.dataset.v==='ng');
+  });});
+
+  // 점검 종료: 필수값 안내 보이기
+  document.getElementById('endtry').addEventListener('click',function(){
+    var b=document.getElementById('endbox'); b.style.display=b.style.display==='none'?'block':'none';
+  });
+  document.getElementById('endbtn').addEventListener('click',function(){document.getElementById('endbox').style.display='block';});
+
+  // 미협조: 연락 기록 → 연락 횟수 문구 자동 작성(앱과 같은 규칙)
+  var contacts=[
+    {at:new Date(2026,10,27,10,0),m:'전화',r:'안 받음'},
+    {at:new Date(2026,11,1,14,20),m:'전화',r:'안 받음'}
+  ];
+  function two(n){return (n<10?'0':'')+n;}
+  function shortTime(d){return (d.getMonth()+1)+'/'+d.getDate()+' '+two(d.getHours())+'시'+(d.getMinutes()?two(d.getMinutes())+'분':'');}
+  function lines(){
+    if(!contacts.length) return [];
+    var list=contacts.slice().sort(function(a,b){return a.at-b.at;});
+    var calls=list.filter(function(c){return c.m==='전화';}).length, texts=list.length-calls;
+    var head=[]; if(calls) head.push('전화 '+calls+'회'); if(texts) head.push('문자 '+texts+'회');
+    var by={},order=[];
+    list.forEach(function(c){var k=c.m==='문자'?'문자 발송':c.r; if(!by[k]){by[k]=[];order.push(k);} by[k].push(c);});
+    return ['- 연락 횟수: '+head.join(', ')].concat(order.map(function(k){
+      return '  . '+k+' '+by[k].length+'회('+by[k].map(function(c){return shortTime(c.at);}).join(', ')+')';}));
+  }
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  function draw(){
+    var box=document.getElementById('clist'); box.innerHTML='';
+    contacts.forEach(function(c,i){
+      var d=document.createElement('div'); d.className='cl';
+      d.innerHTML='<b>'+shortTime(c.at)+'</b> '+c.m+' '+(c.m==='문자'?'문자 발송':
+        '<select data-i="'+i+'"><option>안 받음</option><option>전화를 받을 수 없음</option><option>통화(일정 미확정)</option></select>')+
+        ' <span style="cursor:pointer;color:#999" data-x="'+i+'">✕</span>';
+      box.appendChild(d);
+      var sel=d.querySelector('select'); if(sel){sel.value=c.r; sel.onchange=function(){c.r=sel.value;draw();};}
+      d.querySelector('[data-x]').onclick=function(){contacts.splice(i,1);draw();};
+    });
+    var L=lines();
+    document.getElementById('gen').textContent=L.length?'확인서에 들어갈 문구\n'+L.join('\n'):'연락 기록을 추가하면 문구가 자동으로 만들어집니다.';
+    document.getElementById('docgen').innerHTML=L.length?L.map(function(l){return esc(l).replace(/^  /,'&nbsp;&nbsp;');}).join('<br>'):'';
+  }
+  // 시연용 '지금' 시각: 점검일(12.3) 오전부터 차례로 증가
+  var demoClock=new Date(2026,11,3,9,0);
+  function nextTime(){var d=new Date(demoClock); demoClock=new Date(demoClock.getTime()+47*60000); return d;}
+  document.getElementById('addc').onclick=function(){contacts.push({at:nextTime(),m:'전화',r:'안 받음'});draw();};
+  document.getElementById('addm').onclick=function(){contacts.push({at:nextTime(),m:'문자',r:'문자 발송'});draw();};
+  draw();
+
+  // 글자 크기 시연
+  var ts=document.querySelectorAll('#tsseg span'), tp=document.getElementById('tsphone');
+  ts.forEach(function(s){s.addEventListener('click',function(){
+    ts.forEach(function(x){x.classList.toggle('on',x===s);});
+    tp.className='phone scale-'+s.dataset.s;
+  });});
+
+  // 목차: 보고 있는 장 표시
+  var links=document.querySelectorAll('#toc a');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id);});}
+    });},{rootMargin:'-30% 0px -60% 0px'});
+    document.querySelectorAll('main section').forEach(function(s){io.observe(s);});
+  }
+})();
+</script>
+</body>
+</html>

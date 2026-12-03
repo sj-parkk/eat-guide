@@ -36,6 +36,7 @@
 | term2 | https://sj-parkk.github.io/eat-guide/term2/ | 이용약관(개정 전문) ※ 목록 숨김 | `term2/index.html` | `qr/term2.png` |
 | term3 | https://sj-parkk.github.io/eat-guide/term3/ | 자격제한 및 점검·심사 ※ 목록 숨김 | `term3/index.html` | `qr/term3.png` |
 | inspection | https://sj-parkk.github.io/eat-guide/inspection/ | 정기·불시 점검 앱 ※ 목록 숨김 | `inspection/index.html` | `qr/inspection.png` |
+| app-intro | https://sj-parkk.github.io/eat-guide/app-intro/ | 현장점검 앱 기능 소개 ※ 목록 숨김. **드라이브 경유 없이 HTML 페이지 자체를 이 폴더에 보관**(드라이브는 HTML을 웹페이지로 띄우지 못함) — 내용 수정 시 `app-intro/index.html` 파일을 통째로 교체 | `app-intro/index.html` | `qr/app-intro.png` |
 | doc1 | https://sj-parkk.github.io/eat-guide/doc1/ | 1. 이용약관 | `doc1/index.html` | (미생성) |
 | doc2 | https://sj-parkk.github.io/eat-guide/doc2/ | 2. 공급사 자격제한 기준 | `doc2/index.html` | (미생성) |
 | doc3 | https://sj-parkk.github.io/eat-guide/doc3/ | 3. 공급사 현장심사표 | `doc3/index.html` | (미생성) |
@@ -101,7 +102,7 @@
 - 저장소 **이름 변경** 또는 **삭제**
 - 저장소를 **비공개(Private)로 전환** — 무료 계정은 공개 저장소에서만 Pages가 작동함
 - GitHub **사용자명 변경**
-- `term1`, `term2`, `term3`, `inspection`, `doc1`~`doc6` **폴더 이름 변경·삭제**
+- `term1`, `term2`, `term3`, `inspection`, `app-intro`, `doc1`~`doc6` **폴더 이름 변경·삭제**
 - Settings → Pages 설정 해제
 - 연결된 드라이브 PDF **삭제**, 또는 공유 설정을 '제한됨'으로 변경
 
